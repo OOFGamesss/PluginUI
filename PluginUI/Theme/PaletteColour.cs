@@ -1,0 +1,32 @@
+namespace PluginUI.Theme;
+
+public enum PaletteColour
+{
+    SurfaceCanvas,
+    SurfaceSidebar,
+    SurfaceCard,
+    SurfaceRaised,
+    SurfaceInput,
+    SurfaceBadge,
+    SurfaceSelected,
+    ButtonPrimary,
+    ButtonSecondary,
+    ButtonStart,
+    ButtonCancel,
+    ButtonSkip,
+    AccentLavender,
+    AccentViolet,
+    AccentOrchid,
+    BrandPurple,
+    BrandDeepPurple,
+    BrandGlow,
+    TextPrimary,
+    TextSecondary,
+    TextMuted,
+    TextDisabled,
+    BorderDefault,
+    BorderSubtle,
+    FeedbackSuccess,
+    FeedbackWarning,
+    FeedbackError,
+}
