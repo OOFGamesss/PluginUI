@@ -16,19 +16,10 @@ public static class UiNotice
 
     public static void Draw(string text, Tone tone = Tone.Secondary)
     {
-        using var font = UiFonts.Push(TextSize.Small);
-
-        var padding = Scaled.Px(new Vector2(Tokens.ControlGap, VerticalPadding));
         var width = MathF.Max(ImGui.GetContentRegionAvail().X, 1f);
-        var textWidth = MathF.Max(width - (padding.X * 2f), 1f);
-        var textHeight = ImGui.CalcTextSize(text, false, textWidth).Y;
-        var height = MathF.Max(Scaled.Px(Height), textHeight + (padding.Y * 2f));
-
-        ImGui.Dummy(new Vector2(width, height));
-        var min = ImGui.GetItemRectMin();
-        var textMin = new Vector2(min.X + padding.X, min.Y + ((height - textHeight) * 0.5f));
-        Paint.Fill(min, ImGui.GetItemRectMax(), Palette.Get(PaletteColour.SurfaceRaised), Rounding);
-        Paint.WrappedText(textMin, ToneColours.For(tone), text, textWidth);
+        var size = Measure(text, width);
+        ImGui.Dummy(size);
+        PaintAt(ImGui.GetItemRectMin(), size, text, tone);
     }
 
     public static void DrawValue(string caption, string value)
@@ -53,4 +44,26 @@ public static class UiNotice
         var valueTop = centreY - (ImGui.GetTextLineHeight() * 0.5f);
         Paint.FittedText(new Vector2(left, valueTop), Palette.Get(PaletteColour.TextPrimary), value, right - left);
     }
+
+    internal static Vector2 Measure(string text, float width)
+    {
+        using var font = UiFonts.Push(TextSize.Small);
+
+        var textHeight = ImGui.CalcTextSize(text, false, TextWidth(width)).Y;
+        var height = MathF.Max(Scaled.Px(Height), textHeight + Scaled.Px(VerticalPadding * 2f));
+        return new Vector2(width, height);
+    }
+
+    internal static void PaintAt(Vector2 min, Vector2 size, string text, Tone tone)
+    {
+        using var font = UiFonts.Push(TextSize.Small);
+
+        var textWidth = TextWidth(size.X);
+        var textHeight = ImGui.CalcTextSize(text, false, textWidth).Y;
+        var textMin = new Vector2(min.X + Scaled.Px(Tokens.ControlGap), min.Y + ((size.Y - textHeight) * 0.5f));
+        Paint.Fill(min, min + size, Palette.Get(PaletteColour.SurfaceRaised), Rounding);
+        Paint.WrappedText(textMin, ToneColours.For(tone), text, textWidth);
+    }
+
+    private static float TextWidth(float width) => MathF.Max(width - Scaled.Px(Tokens.ControlGap * 2f), 1f);
 }

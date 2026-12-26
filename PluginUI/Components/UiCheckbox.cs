@@ -38,7 +38,7 @@ public static class UiCheckbox
         return clicked;
     }
 
-    private static void PaintBox(Vector2 min, float size, bool value)
+    internal static void PaintBox(Vector2 min, float size, bool value)
     {
         var max = min + new Vector2(size);
         var isDisabled = Interaction.IsDisabled;

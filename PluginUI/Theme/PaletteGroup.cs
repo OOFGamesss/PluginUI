@@ -52,4 +52,18 @@ internal sealed record PaletteGroup(string Title, string Note, string Count, Pal
         new(PaletteColour.BorderDefault, "Default"),
         new(PaletteColour.BorderSubtle, "Subtle"),
     ]);
+
+    internal static readonly PaletteGroup Lanes = new("Lanes", "Race lanes, in lane order", "10 colours",
+    [
+        new(PaletteColour.Lane1, "Lane 1"),
+        new(PaletteColour.Lane2, "Lane 2"),
+        new(PaletteColour.Lane3, "Lane 3"),
+        new(PaletteColour.Lane4, "Lane 4"),
+        new(PaletteColour.Lane5, "Lane 5"),
+        new(PaletteColour.Lane6, "Lane 6"),
+        new(PaletteColour.Lane7, "Lane 7"),
+        new(PaletteColour.Lane8, "Lane 8"),
+        new(PaletteColour.Lane9, "Lane 9"),
+        new(PaletteColour.Lane10, "Lane 10"),
+    ]);
 }

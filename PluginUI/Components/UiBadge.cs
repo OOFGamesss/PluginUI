@@ -38,6 +38,18 @@ public static class UiBadge
         PaintCount(ImGui.GetItemRectMin(), size, text);
     }
 
+    internal static Vector2 MeasureStatus(string text)
+    {
+        using var font = UiFonts.Push(TextSize.Micro);
+        return MeasureWithDot(text, StatusHeight, StatusPadding);
+    }
+
+    internal static void PaintStatus(Vector2 min, Vector2 size, string text, Tone tone)
+    {
+        using var font = UiFonts.Push(TextSize.Micro);
+        PaintWithDot(min, size, text, tone, PaletteColour.SurfaceRaised, StatusPadding);
+    }
+
     internal static Vector2 MeasureCount(string text)
     {
         using var font = UiFonts.Push(TextSize.Small);

@@ -4,6 +4,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility.Raii;
+using PluginUI.Components;
 using PluginUI.Drawing;
 using PluginUI.Fonts;
 using PluginUI.Theme;
@@ -33,6 +34,7 @@ public static class UiSidebar
     private const float RowLabelLeft = 43f;
     private const float ChevronGap = 10f;
     private const float ChevronBox = 18f;
+    private const float BadgeGap = 8f;
 
     private const float SubRowHeight = 28f;
     private const float SubRowSpacing = 3f;
@@ -43,13 +45,13 @@ public static class UiSidebar
     public static Scope Begin(string id, ISharedImmediateTexture image, string title, string note = "", ISharedImmediateTexture? noteImage = null) =>
         new(id, image, title, note, noteImage);
 
-    public static bool Row(string id, FontAwesomeIcon icon, string label, bool selected) =>
-        DrawRow(id, icon, label, selected, FontAwesomeIcon.None);
+    public static bool Row(string id, FontAwesomeIcon icon, string label, bool selected, string badge = "", Tone badgeTone = Tone.Accent) =>
+        DrawRow(id, icon, label, selected, FontAwesomeIcon.None, badge, badgeTone);
 
     public static bool Group(string id, FontAwesomeIcon icon, string label, bool selected, bool expanded)
     {
         var chevron = expanded ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronRight;
-        return DrawRow(id, icon, label, selected, chevron);
+        return DrawRow(id, icon, label, selected, chevron, "", Tone.Accent);
     }
 
     public static bool SubRow(string id, FontAwesomeIcon icon, string label, bool selected)
@@ -66,7 +68,7 @@ public static class UiSidebar
         return clicked;
     }
 
-    private static bool DrawRow(string id, FontAwesomeIcon icon, string label, bool selected, FontAwesomeIcon chevron)
+    private static bool DrawRow(string id, FontAwesomeIcon icon, string label, bool selected, FontAwesomeIcon chevron, string badge, Tone badgeTone)
     {
         using var idScope = ImRaii.PushId(id);
 
@@ -77,6 +79,13 @@ public static class UiSidebar
 
         PaintBackground(background, selected, RowRounding);
         PaintIcon(icon, IconSize.Large, selected, RowIconCentre);
+
+        if (badge.Length > 0)
+        {
+            var badgeWidth = PaintBadge(badge, badgeTone);
+            PaintLabel(label, selected, RowLabelLeft, Scaled.Unscaled(badgeWidth) + BadgeGap + RowSpacing);
+            return clicked;
+        }
 
         if (chevron == FontAwesomeIcon.None)
         {
@@ -131,10 +140,22 @@ public static class UiSidebar
         Paint.Icon(centre, IconSize.Medium, chevron, RowColour(selected));
     }
 
+    private static float PaintBadge(string badge, Tone tone)
+    {
+        var size = UiBadge.MeasureStatus(badge);
+        var right = ImGui.GetItemRectMax().X - Scaled.Px(RowSpacing);
+        var min = new Vector2(right - size.X, RowCentreY() - (size.Y * 0.5f));
+        UiBadge.PaintStatus(min, size, badge, tone);
+        return size.X;
+    }
+
     private static float RowCentreY() => (ImGui.GetItemRectMin().Y + ImGui.GetItemRectMax().Y) * 0.5f;
 
     private static Vector4 RowColour(bool selected)
     {
+        if (Interaction.IsDisabled)
+            return Palette.Get(PaletteColour.TextDisabled);
+
         var name = selected ? PaletteColour.AccentLavender : PaletteColour.TextSecondary;
         return Palette.Get(name);
     }

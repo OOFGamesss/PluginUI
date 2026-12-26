@@ -58,6 +58,9 @@ public static class UiButton
         return MeasureContent(content) + Scaled.Px(padding * 2f);
     }
 
+    internal static bool HasOutline(Variant variant) =>
+        variant == Variant.Secondary || (variant == Variant.Positive && TableState.IsInRow);
+
     private static bool DrawContent(string id, ButtonContent content, Variant variant, ButtonSize size, bool fill, string tooltip, float minimumWidth)
     {
         using var idScope = ImRaii.PushId(id);
@@ -105,7 +108,7 @@ public static class UiButton
 
         var colours = VariantColours.For(variant);
         Paint.Fill(min, max, Interaction.Shade(colours.Fill), rounding);
-        if (variant == Variant.Secondary)
+        if (HasOutline(variant))
             Paint.Outline(min, max, Palette.Get(PaletteColour.BorderDefault), rounding);
 
         return colours;

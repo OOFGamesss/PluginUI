@@ -3,6 +3,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
+using PluginUI.Components;
 using PluginUI.Drawing;
 using PluginUI.Theme;
 
@@ -12,7 +13,14 @@ public static class UiPage
 {
     private const float MinimumPadding = 4f;
 
-    public static Scope Begin(string id, string title, string subtitle, string badge = "", Tone badgeTone = Tone.Muted)
+    public static Scope Begin(
+        string id,
+        string title,
+        string subtitle,
+        string badge = "",
+        Tone badgeTone = Tone.Muted,
+        string notice = "",
+        Tone noticeTone = Tone.Secondary)
     {
         var min = ImGui.GetCursorScreenPos();
         var max = WindowArea.Max;
@@ -23,10 +31,23 @@ public static class UiPage
         var padding = MathF.Max(margin - Tokens.PageEdge - Tokens.ScrollbarSize, MinimumPadding);
         var bodyMin = new Vector2(min.X + Scaled.Px(margin - padding), headerBottom);
         var bodyMax = max - new Vector2(Scaled.Px(Tokens.PageEdge));
+        if (notice.Length > 0)
+            bodyMax.Y = DrawPinnedNotice(min.X, max, Scaled.Px(margin), notice, noticeTone);
+
         var bodySize = Vector2.Max(bodyMax - bodyMin, Vector2.One);
 
         ImGui.SetCursorScreenPos(bodyMin);
         return new Scope(id, bodySize, Scaled.Px(new Vector2(padding, Tokens.PageTop)));
+    }
+
+    private static float DrawPinnedNotice(float left, Vector2 max, float margin, string notice, Tone tone)
+    {
+        var edge = Scaled.Px(Tokens.PageEdge);
+        var width = MathF.Max(max.X - left - (margin * 2f), 1f);
+        var size = UiNotice.Measure(notice, width);
+        var top = max.Y - edge - size.Y;
+        UiNotice.PaintAt(new Vector2(left + margin, top), size, notice, tone);
+        return top - edge;
     }
 
     public ref struct Scope : IDisposable

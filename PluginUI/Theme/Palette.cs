@@ -48,6 +48,13 @@ public static class Palette
 
     internal static void Set(PaletteColour name, Vector4 colour) => Current[(int)name] = colour;
 
+    internal static Vector4 Lane(int laneNumber)
+    {
+        var laneCount = PaletteColour.Lane10 - PaletteColour.Lane1 + 1;
+        var index = (Math.Max(laneNumber, 1) - 1) % laneCount;
+        return Get(PaletteColour.Lane1 + index);
+    }
+
     private static Vector4[] CreateOfficial()
     {
         var names = Enum.GetValues<PaletteColour>();
@@ -88,6 +95,16 @@ public static class Palette
         PaletteColour.FeedbackSuccess => "#6DCCAAFF",
         PaletteColour.FeedbackWarning => "#E0B75DFF",
         PaletteColour.FeedbackError => "#E06C8AFF",
+        PaletteColour.Lane1 => "#DD4A4AFF",
+        PaletteColour.Lane2 => "#4A90E2FF",
+        PaletteColour.Lane3 => "#4AD24AFF",
+        PaletteColour.Lane4 => "#D2D24AFF",
+        PaletteColour.Lane5 => "#D24AC0FF",
+        PaletteColour.Lane6 => "#4A80D2FF",
+        PaletteColour.Lane7 => "#FF6666FF",
+        PaletteColour.Lane8 => "#B0B0B0FF",
+        PaletteColour.Lane9 => "#FFC040FF",
+        PaletteColour.Lane10 => "#40FFFFFF",
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "This palette colour has no official value."),
     };
 }

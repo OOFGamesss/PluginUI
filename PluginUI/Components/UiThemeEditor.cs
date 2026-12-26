@@ -14,13 +14,16 @@ public static class UiThemeEditor
     private const float SwatchStackWidth = 280f;
     private const float HeaderStackWidth = 520f;
 
+    private const string ThemeDescription = "27 theme colours · HEX · RGBA (0 to 255) · normalised (0 to 1)";
+    private const string LanesDescription = "27 theme colours and 10 lane colours · HEX · RGBA (0 to 255) · normalised (0 to 1)";
+
     private static readonly Vector2 SwatchGap = new(8f, 5f);
 
-    public static ThemeEditorResult Draw(string id)
+    public static ThemeEditorResult Draw(string id, bool showLanes = false)
     {
         using var idScope = ImRaii.PushId(id);
 
-        var result = DrawHeader();
+        var result = DrawHeader(showLanes);
         if (result == ThemeEditorResult.Reset)
             Palette.Reset();
 
@@ -28,6 +31,8 @@ public static class UiThemeEditor
         DrawGroup(PaletteGroup.Surfaces);
         DrawGroup(PaletteGroup.Accents);
         DrawGroup(PaletteGroup.Feedback);
+        if (showLanes)
+            DrawGroup(PaletteGroup.Lanes);
 
         columns.Next();
         DrawGroup(PaletteGroup.Buttons);
@@ -37,7 +42,7 @@ public static class UiThemeEditor
         return result;
     }
 
-    private static ThemeEditorResult DrawHeader()
+    private static ThemeEditorResult DrawHeader(bool showLanes)
     {
         var result = ThemeEditorResult.None;
         using var columns = UiColumns.Begin("header", [1f, 0f, 0f], HeaderStackWidth);
@@ -45,7 +50,8 @@ public static class UiThemeEditor
         using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Scaled.Px(new Vector2(Tokens.ControlGap, Tokens.LabelGap))))
         {
             UiText.Draw("Theme colours", Tone.Primary, TextSize.Large);
-            UiText.Draw("27 theme colours · HEX · RGBA (0 to 255) · normalised (0 to 1)", Tone.Muted, TextSize.Small);
+            var description = showLanes ? LanesDescription : ThemeDescription;
+            UiText.Draw(description, Tone.Muted, TextSize.Small);
         }
 
         columns.Next();

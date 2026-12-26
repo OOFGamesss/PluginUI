@@ -22,7 +22,7 @@ public static class UiIconButton
         var colours = isDisabled ? VariantColours.Disabled() : VariantColours.For(variant);
 
         Paint.Fill(min, max, Interaction.Shade(colours.Fill), Tokens.ControlRounding);
-        if (variant == Variant.Secondary && !isDisabled)
+        if (UiButton.HasOutline(variant) && !isDisabled)
             Paint.Outline(min, max, Palette.Get(PaletteColour.BorderDefault), Tokens.ControlRounding);
 
         Paint.Icon((min + max) * 0.5f, IconSize.Small, icon, colours.Label);

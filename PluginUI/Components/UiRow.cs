@@ -19,7 +19,9 @@ public static class UiRow
     private const float IconBox = 16f;
     private const float ActionBox = 21f;
 
-    public static Scope Begin(string id) => new(id);
+    public static Scope Begin(string id) => new(id, false, false);
+
+    public static Scope BeginButton(string id, bool selected = false) => new(id, true, selected);
 
     public static void DrawHeader(string cell, float cellWidth, string text)
     {
@@ -45,7 +47,7 @@ public static class UiRow
         private readonly Vector2 min;
         private readonly Vector2 max;
 
-        internal Scope(string id)
+        internal Scope(string id, bool isButton, bool selected)
         {
             idScope = ImRaii.PushId(id);
             storage = ImGui.GetStateStorage();
@@ -55,11 +57,22 @@ public static class UiRow
             var width = MathF.Max(ImGui.GetContentRegionAvail().X, 1f);
             min = ImGui.GetCursorScreenPos();
             max = min + new Vector2(width, height);
-            Paint.Fill(min, max, Palette.Get(PaletteColour.SurfaceRaised), Tokens.RowRounding);
+
+            var fill = RowFill(selected);
+            if (isButton)
+            {
+                IsClicked = ImGui.InvisibleButton("##row", max - min);
+                ImGui.SetItemAllowOverlap();
+                fill = Interaction.Shade(fill);
+            }
+
+            Paint.Fill(min, max, fill, Tokens.RowRounding);
 
             var padding = Scaled.Px(SidePadding);
             RowState.Current = new RowState(min.X + padding, max.X - padding, Scaled.HeightFor(MinimumHeight));
         }
+
+        public readonly bool IsClicked { get; }
 
         public readonly void Dot(Tone tone, string tooltip = "")
         {
@@ -90,13 +103,24 @@ public static class UiRow
             Paint.FittedText(position, ColourFor(tone), text, cellWidth);
         }
 
-        public readonly void Value(string text, Tone tone)
+        public readonly void Value(string text, Tone tone, string tooltip = "")
         {
-            using var font = UiFonts.Push(TextSize.Small);
+            Vector2 size;
+            Vector2 position;
 
-            var size = ImGui.CalcTextSize(text);
-            var position = new Vector2(TakeRight(size.X), CentreY - (size.Y * 0.5f));
-            Paint.Text(position, ColourFor(tone), text);
+            using (UiFonts.Push(TextSize.Small))
+            {
+                size = ImGui.CalcTextSize(text);
+                position = new Vector2(TakeRight(size.X), CentreY - (size.Y * 0.5f));
+                Paint.Text(position, ColourFor(tone), text);
+            }
+
+            if (tooltip.Length == 0)
+                return;
+
+            ImGui.SetCursorScreenPos(position);
+            ImGui.Dummy(size);
+            UiTooltip.ForLastItem(tooltip);
         }
 
         public readonly void Icon(FontAwesomeIcon icon, Tone tone, string tooltip)
@@ -113,6 +137,9 @@ public static class UiRow
         {
             var size = Scaled.Px(ActionBox);
             var position = new Vector2(TakeRight(size), CentreY - (size * 0.5f));
+            if (icon == FontAwesomeIcon.None)
+                return false;
+
             return DrawAction(id, position, icon, tooltip);
         }
 
@@ -174,6 +201,15 @@ public static class UiRow
         }
 
         private readonly float CentreY => (min.Y + max.Y) * 0.5f;
+
+        private static Vector4 RowFill(bool selected)
+        {
+            var fill = Palette.Get(PaletteColour.SurfaceRaised);
+            if (!selected)
+                return fill;
+
+            return Vector4.Lerp(fill, Palette.Get(PaletteColour.SurfaceSelected), Tokens.SelectedOpacity);
+        }
 
         private static float TakeLeft(float width)
         {

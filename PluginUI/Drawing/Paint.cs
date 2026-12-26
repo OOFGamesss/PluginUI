@@ -3,6 +3,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Textures;
+using Dalamud.Interface.Textures.TextureWraps;
 using PluginUI.Fonts;
 using PluginUI.Theme;
 
@@ -80,9 +81,23 @@ internal static class Paint
         if (wrap == null)
             return;
 
+        Image(min, max, wrap);
+    }
+
+    internal static void Image(Vector2 min, Vector2 max, IDalamudTextureWrap image)
+    {
         var drawList = ImGui.GetWindowDrawList();
         var tint = ImGui.GetColorU32(Vector4.One);
-        drawList.AddImage(wrap.Handle, min, max, Vector2.Zero, Vector2.One, tint);
+        drawList.AddImage(image.Handle, min, max, Vector2.Zero, Vector2.One, tint);
+    }
+
+    internal static void CircleImage(Vector2 min, Vector2 max, IDalamudTextureWrap image)
+    {
+        var drawList = ImGui.GetWindowDrawList();
+        var tint = ImGui.GetColorU32(Vector4.One);
+        var inset = SquareInset(image.Size);
+        var radius = (max.X - min.X) * 0.5f;
+        drawList.AddImageRounded(image.Handle, min, max, inset, Vector2.One - inset, tint, radius);
     }
 
     internal static void Icon(Vector2 centre, IconSize size, FontAwesomeIcon icon, Vector4 colour) =>
@@ -102,6 +117,16 @@ internal static class Paint
             var position = centre - (ImGui.CalcTextSize(glyph) * 0.5f);
             drawList.AddText(position, ImGui.GetColorU32(colour), glyph);
         }
+    }
+
+    private static Vector2 SquareInset(Vector2 imageSize)
+    {
+        var shortestSide = MathF.Min(imageSize.X, imageSize.Y);
+        if (shortestSide <= 0f)
+            return Vector2.Zero;
+
+        var visible = new Vector2(shortestSide) / imageSize;
+        return (Vector2.One - visible) * 0.5f;
     }
 
     private static int FittingLength(string text, float width)

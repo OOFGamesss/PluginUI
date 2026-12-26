@@ -28,6 +28,7 @@ public static class UiCard
     {
         private readonly Vector2 headerMin;
         private readonly float titleRight;
+        private readonly bool hasDivider;
         private ContentPanel panel;
 
         internal Scope(string id, CardStyle style, string title, string subtitle, string detail, bool stretch, bool accent)
@@ -38,6 +39,7 @@ public static class UiCard
 
             headerMin = ImGui.GetCursorScreenPos();
             titleRight = DrawHeader(style, title, subtitle, detail);
+            hasDivider = style == CardStyle.Panel && title.Length > 0;
         }
 
         public readonly bool Success => panel.Success;
@@ -59,7 +61,8 @@ public static class UiCard
                 return UiButton.Draw(id, icon, label, variant, size, false, tooltip, minimumWidth);
 
             var cursor = ImGui.GetCursorScreenPos();
-            ImGui.SetCursorScreenPos(new Vector2(left, headerMin.Y));
+            var top = hasDivider ? CentreOnTitle(headerMin.Y, size) : headerMin.Y;
+            ImGui.SetCursorScreenPos(new Vector2(left, top));
             var clicked = UiButton.Draw(id, icon, label, variant, size, false, tooltip, minimumWidth);
 
             var bottom = MathF.Max(cursor.Y, ImGui.GetCursorScreenPos().Y);
@@ -70,6 +73,16 @@ public static class UiCard
         public readonly CardFooter BeginFooter() => new("##footer");
 
         public void Dispose() => panel.Dispose();
+    }
+
+    private static float CentreOnTitle(float titleTop, ButtonSize size)
+    {
+        var designHeight = size == ButtonSize.Large ? Tokens.LargeControlHeight : Tokens.ControlHeight;
+        var buttonHeight = Scaled.HeightFor(designHeight);
+
+        using var font = UiFonts.Push(TextSize.Heading);
+        var titleHeight = ImGui.GetTextLineHeight();
+        return MathF.Floor(titleTop + ((titleHeight - buttonHeight) * 0.5f));
     }
 
     private static PanelLook LookFor(CardStyle style, bool accent)

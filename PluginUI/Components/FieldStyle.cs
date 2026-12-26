@@ -25,6 +25,12 @@ internal static class FieldStyle
         ImGui.Dummy(new Vector2(1f, ImGui.GetTextLineHeight()));
     }
 
+    internal static Vector4 Fill()
+    {
+        var name = TableState.IsInRow ? PaletteColour.SurfaceInput : PaletteColour.SurfaceRaised;
+        return Palette.Get(name);
+    }
+
     internal static ImRaii.ColorDisposable PushColours(Vector4 fill) =>
         ImRaii.PushColor(ImGuiCol.FrameBg, fill)
             .Push(ImGuiCol.FrameBgHovered, Interaction.Hovered(fill))

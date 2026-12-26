@@ -18,14 +18,17 @@ public static class UiDialog
 
     public static void Open(string id) => ImGui.OpenPopup(id);
 
-    public static Scope Begin(string id, string title, string description) => new(id, title, description);
+    public static Scope Begin(string id, string title = "", string description = "", string closeLabel = "Cancel") =>
+        new(id, title, description, closeLabel);
 
     public ref struct Scope : IDisposable
     {
+        private readonly string closeLabel;
         private ImRaii.PopupDisposable popup;
 
-        internal Scope(string id, string title, string description)
+        internal Scope(string id, string title, string description, string closeLabel)
         {
+            this.closeLabel = closeLabel;
             var owner = ImGuiP.GetCurrentWindow().RootWindow;
             var ownerMin = owner.Pos;
             var ownerSize = owner.Size;
@@ -36,8 +39,11 @@ public static class UiDialog
                 return;
 
             PaintBackground(ownerMin, ownerMin + ownerSize, ownerRounding);
-            UiText.Draw(title, Tone.Primary, TextSize.Heading);
-            UiText.Draw(description, Tone.Muted);
+            if (title.Length > 0)
+                UiText.Draw(title, Tone.Primary, TextSize.Heading);
+
+            if (description.Length > 0)
+                UiText.Draw(description, Tone.Muted);
         }
 
         public readonly bool Success => popup.Success;
@@ -54,7 +60,7 @@ public static class UiDialog
         public void Dispose()
         {
             if (popup.Success)
-                DrawCancel();
+                DrawClose(closeLabel);
 
             popup.Dispose();
         }
@@ -88,10 +94,10 @@ public static class UiDialog
         }
     }
 
-    private static void DrawCancel()
+    private static void DrawClose(string label)
     {
         UiDivider.Draw();
-        if (DrawOption("##cancel", "Cancel", "", PaletteColour.SurfaceCard, PaletteColour.TextSecondary))
+        if (DrawOption("##cancel", label, "", PaletteColour.SurfaceCard, PaletteColour.TextSecondary))
             ImGui.CloseCurrentPopup();
     }
 
@@ -110,7 +116,8 @@ public static class UiDialog
 
         Paint.Fill(min, max, Interaction.Shade(Palette.Get(fill)), Tokens.LargeControlRounding);
         Paint.Outline(min, max, Palette.Get(PaletteColour.BorderDefault), Tokens.LargeControlRounding);
-        Paint.FittedText(new Vector2(min.X + padding, textTop), Palette.Get(text), label, labelWidth);
+        var labelColour = Interaction.IsDisabled ? PaletteColour.TextDisabled : text;
+        Paint.FittedText(new Vector2(min.X + padding, textTop), Palette.Get(labelColour), label, labelWidth);
         Paint.Text(new Vector2(max.X - padding - detailWidth, textTop), Palette.Get(PaletteColour.TextMuted), detail);
         return clicked;
     }

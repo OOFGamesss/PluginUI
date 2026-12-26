@@ -55,22 +55,29 @@ public static class UiCombo
 
         public readonly bool Success => combo.Success;
 
-        public readonly bool Option(string text, bool selected)
+        public readonly bool Option(string text, bool selected, string detail = "")
         {
             using var optionId = ImRaii.PushId(text);
             using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero);
 
             var padding = Scaled.Px(OptionPadding);
+            var hasDetail = detail.Length > 0;
             var naturalWidth = ImGui.CalcTextSize(text).X + (padding * 2f);
-            var width = MathF.Max(naturalWidth, ImGui.GetContentRegionAvail().X);
+            var available = MathF.Max(ImGui.GetContentRegionAvail().X, 1f);
+            var width = hasDetail ? available : MathF.Max(naturalWidth, available);
             var clicked = ImGui.InvisibleButton("##option", new Vector2(width, Scaled.HeightFor(OptionHeight)));
 
             var min = ImGui.GetItemRectMin();
             var max = ImGui.GetItemRectMax();
             var fill = selected ? PaletteColour.AccentViolet : PaletteColour.SurfaceInput;
             var textTop = (min.Y + max.Y - ImGui.GetTextLineHeight()) * 0.5f;
+            var textColour = Interaction.IsDisabled ? PaletteColour.TextDisabled : PaletteColour.TextPrimary;
             Paint.Fill(min, max, Interaction.Shade(Palette.Get(fill)), OptionRounding);
-            Paint.Text(new Vector2(min.X + padding, textTop), Palette.Get(PaletteColour.TextPrimary), text);
+            var textPosition = new Vector2(min.X + padding, textTop);
+            if (hasDetail)
+                PaintOptionWithDetail(textPosition, max.X - padding, Palette.Get(textColour), text, detail);
+            else
+                Paint.Text(textPosition, Palette.Get(textColour), text);
 
             if (selected && ImGui.IsWindowAppearing())
                 ImGui.SetScrollHereY();
@@ -81,11 +88,79 @@ public static class UiCombo
             return clicked;
         }
 
+        internal readonly bool OptionWithAction(string text, bool selected, FontAwesomeIcon icon, Tone iconTone, string iconTooltip, out bool iconClicked)
+        {
+            using var optionId = ImRaii.PushId(text);
+            using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero);
+
+            var height = Scaled.HeightFor(OptionHeight);
+            var width = MathF.Max(ImGui.GetContentRegionAvail().X - height, 1f);
+            var clicked = ImGui.InvisibleButton("##option", new Vector2(width, height));
+            PaintActionOption(text, selected);
+            if (clicked)
+                ImGui.CloseCurrentPopup();
+
+            ImGui.SameLine(0f, 0f);
+            iconClicked = DrawOptionAction(height, icon, iconTone, iconTooltip);
+            return clicked;
+        }
+
         public void Dispose()
         {
             combo.Dispose();
             idScope.Dispose();
         }
+    }
+
+    internal static bool DrawTickOption(string text, bool selected)
+    {
+        using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero);
+
+        var padding = Scaled.Px(OptionPadding);
+        var boxSize = Scaled.Px(Tokens.CheckboxSize);
+        var textOffset = padding + boxSize + Scaled.Px(ValueGap);
+        var naturalWidth = textOffset + ImGui.CalcTextSize(text).X + padding;
+        var width = MathF.Max(naturalWidth, ImGui.GetContentRegionAvail().X);
+        var clicked = ImGui.InvisibleButton("##option", new Vector2(width, Scaled.HeightFor(OptionHeight)));
+
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var centreY = (min.Y + max.Y) * 0.5f;
+        var textTop = centreY - (ImGui.GetTextLineHeight() * 0.5f);
+        var textColour = Interaction.IsDisabled ? PaletteColour.TextDisabled : PaletteColour.TextPrimary;
+        Paint.Fill(min, max, Interaction.Shade(Palette.Get(PaletteColour.SurfaceInput)), OptionRounding);
+        UiCheckbox.PaintBox(new Vector2(min.X + padding, centreY - (boxSize * 0.5f)), boxSize, selected);
+        Paint.Text(new Vector2(min.X + textOffset, textTop), Palette.Get(textColour), text);
+        return clicked;
+    }
+
+    private static void PaintActionOption(string text, bool selected)
+    {
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var padding = Scaled.Px(OptionPadding);
+        var fill = selected ? PaletteColour.AccentViolet : PaletteColour.SurfaceInput;
+        var textTop = (min.Y + max.Y - ImGui.GetTextLineHeight()) * 0.5f;
+        var textWidth = max.X - min.X - padding;
+
+        Paint.Fill(min, max, Interaction.Shade(Palette.Get(fill)), OptionRounding);
+        Paint.FittedText(new Vector2(min.X + padding, textTop), Palette.Get(PaletteColour.TextPrimary), text, textWidth);
+        if (!Paint.Fits(text, textWidth))
+            UiTooltip.ForLastItem(text);
+
+        if (selected && ImGui.IsWindowAppearing())
+            ImGui.SetScrollHereY();
+    }
+
+    private static bool DrawOptionAction(float size, FontAwesomeIcon icon, Tone tone, string tooltip)
+    {
+        var clicked = ImGui.InvisibleButton("##action", new Vector2(size));
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        Paint.Fill(min, max, Interaction.Shade(Palette.Get(PaletteColour.SurfaceInput)), OptionRounding);
+        Paint.Icon((min + max) * 0.5f, IconSize.Small, icon, ToneColours.For(tone));
+        UiTooltip.ForLastItem(tooltip);
+        return clicked;
     }
 
     private static float HeightFor(ComboStyle style) => style switch
@@ -99,7 +174,7 @@ public static class UiCombo
     {
         var isOutlined = style == ComboStyle.Outlined;
         var input = Palette.Get(PaletteColour.SurfaceInput);
-        var fill = isOutlined ? input : Palette.Get(PaletteColour.SurfaceRaised);
+        var fill = isOutlined ? input : FieldStyle.Fill();
         var rounding = isOutlined ? Tokens.LargeControlRounding : Tokens.ControlRounding;
         var border = isOutlined ? Scaled.Px(Tokens.BorderSize) : 0f;
         var listPadding = Scaled.Px(ListPadding);
@@ -125,6 +200,25 @@ public static class UiCombo
 
         Paint.FittedText(drawList, textPosition, colour, value, textWidth);
         Paint.Icon(drawList, caretCentre, IconSize.Small, FontAwesomeIcon.CaretDown, colour);
+    }
+
+    private static void PaintOptionWithDetail(Vector2 position, float right, Vector4 colour, string text, string detail)
+    {
+        var lineHeight = ImGui.GetTextLineHeight();
+        float detailLeft;
+
+        using (UiFonts.Push(TextSize.Small))
+        {
+            var detailSize = ImGui.CalcTextSize(detail);
+            var detailTop = position.Y + ((lineHeight - detailSize.Y) * 0.5f);
+            detailLeft = right - detailSize.X;
+            Paint.Text(new Vector2(detailLeft, detailTop), Palette.Get(PaletteColour.TextMuted), detail);
+        }
+
+        var textWidth = detailLeft - Scaled.Px(ValueGap) - position.X;
+        Paint.FittedText(position, colour, text, textWidth);
+        if (!Paint.Fits(text, textWidth))
+            UiTooltip.ForLastItem(text);
     }
 
     private static void PaintRow(ImDrawListPtr drawList, Vector2 min, Vector2 size, string label, string value)
