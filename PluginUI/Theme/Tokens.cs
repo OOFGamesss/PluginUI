@@ -43,6 +43,7 @@ internal static class Tokens
 
     internal const float LargeControlHeight = 44f;
     internal const float ControlHeight = 34f;
+    internal const float SmallControlHeight = 24f;
     internal const float CheckboxSize = 20f;
     internal const float FieldPadding = 10f;
     internal const float TooltipWidth = 340f;
