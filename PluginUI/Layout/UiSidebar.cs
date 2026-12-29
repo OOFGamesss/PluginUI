@@ -59,7 +59,7 @@ public static class UiSidebar
         using var idScope = ImRaii.PushId(id);
         using var font = UiFonts.Push(TextSize.Small);
 
-        var clicked = PlaceRow(SubRowHeight, SubRowSpacing);
+        var clicked = PlaceRow("##subRow", SubRowHeight, SubRowSpacing);
         var background = selected ? PaletteColour.SurfaceRaised : PaletteColour.SurfaceSidebar;
 
         PaintBackground(Palette.Get(background), selected, SubRowRounding);
@@ -72,7 +72,7 @@ public static class UiSidebar
     {
         using var idScope = ImRaii.PushId(id);
 
-        var clicked = PlaceRow(RowHeight, RowSpacing);
+        var clicked = PlaceRow("##row", RowHeight, RowSpacing);
         var background = Palette.Get(PaletteColour.SurfaceSidebar);
         if (selected)
             background = Vector4.Lerp(background, Palette.Get(PaletteColour.SurfaceSelected), Tokens.SelectedOpacity);
@@ -98,13 +98,13 @@ public static class UiSidebar
         return clicked;
     }
 
-    private static bool PlaceRow(float height, float spacing)
+    private static bool PlaceRow(string name, float height, float spacing)
     {
         var width = MathF.Max(ImGui.GetContentRegionAvail().X, 1f);
         var size = new Vector2(width, Scaled.HeightFor(height));
 
         using var itemSpacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Scaled.Px(new Vector2(0f, spacing)));
-        return ImGui.InvisibleButton("##row", size);
+        return ImGui.InvisibleButton(name, size);
     }
 
     private static void PaintBackground(Vector4 background, bool selected, float rounding)

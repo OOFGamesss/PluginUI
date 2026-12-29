@@ -1,7 +1,6 @@
 using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using PluginUI.Components;
 using PluginUI.Drawing;
@@ -24,7 +23,7 @@ public static class UiPage
     {
         var min = ImGui.GetCursorScreenPos();
         var max = WindowArea.Max;
-        var designWidth = (max.X - min.X) / ImGuiHelpers.GlobalScale;
+        var designWidth = Scaled.Unscaled(max.X - min.X);
         var margin = Tokens.PageMargin(designWidth);
         var headerBottom = PageHeader.Draw(min, max.X, Scaled.Px(margin), title, subtitle, badge, badgeTone);
 

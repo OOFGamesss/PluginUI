@@ -10,6 +10,8 @@ internal static class Tokens
     internal const float SmallRatio = 0.86f;
     internal const float MicroRatio = 0.75f;
 
+    internal const float CompactScale = 0.8f;
+
     internal const float SmallIcon = 14f;
     internal const float MediumIcon = 15f;
     internal const float LargeIcon = 17f;

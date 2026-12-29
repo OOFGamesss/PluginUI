@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Dalamud.Interface;
 using Dalamud.Interface.ManagedFontAtlas;
+using PluginUI.Drawing;
+using PluginUI.Layout;
 using PluginUI.Theme;
 
 namespace PluginUI.Fonts;
@@ -10,11 +12,18 @@ public static class UiFonts
 {
     private static readonly Dictionary<TextSize, IFontHandle> TextHandles = new();
     private static readonly Dictionary<IconSize, IFontHandle> IconHandles = new();
+    private static readonly Dictionary<TextSize, IFontHandle> CompactTextHandles = new();
+    private static readonly Dictionary<IconSize, IFontHandle> CompactIconHandles = new();
     private static readonly Dictionary<FontAwesomeIcon, string> Glyphs = new();
+    private static IFontAtlas? Atlas;
+    private static bool NeedsCompact;
+
+    private static bool IsCompact => Scaled.Window == WindowScale.Compact;
 
     public static IDisposable? Push(TextSize size)
     {
-        if (!TextHandles.TryGetValue(size, out var handle))
+        var handles = IsCompact ? CompactTextHandles : TextHandles;
+        if (!handles.TryGetValue(size, out var handle))
             return null;
 
         return handle.Push();
@@ -24,7 +33,8 @@ public static class UiFonts
     {
         font = null;
 
-        if (!IconHandles.TryGetValue(size, out var handle) || !handle.Available)
+        var handles = IsCompact ? CompactIconHandles : IconHandles;
+        if (!handles.TryGetValue(size, out var handle) || !handle.Available)
             return false;
 
         font = handle.Push();
@@ -44,41 +54,80 @@ public static class UiFonts
     internal static void Build(IFontAtlas atlas)
     {
         Dispose();
+        Atlas = atlas;
 
-        AddText(atlas, TextSize.Display, Tokens.DisplayRatio);
-        AddText(atlas, TextSize.Large, Tokens.LargeRatio);
-        AddText(atlas, TextSize.Heading, Tokens.HeadingRatio);
-        AddText(atlas, TextSize.Small, Tokens.SmallRatio);
-        AddText(atlas, TextSize.Micro, Tokens.MicroRatio);
+        AddTextSizes(atlas, TextHandles, 1f);
+        AddIconSizes(atlas, IconHandles, 1f);
 
-        AddIcons(atlas, IconSize.Small, Tokens.SmallIcon);
-        AddIcons(atlas, IconSize.Medium, Tokens.MediumIcon);
-        AddIcons(atlas, IconSize.Large, Tokens.LargeIcon);
-        AddIcons(atlas, IconSize.Hero, Tokens.HeroIcon);
+        if (NeedsCompact)
+            BuildCompact(atlas);
+    }
+
+    internal static void RequireCompact()
+    {
+        NeedsCompact = true;
+
+        var isBuilt = CompactTextHandles.Count > 0;
+        if (Atlas == null || isBuilt)
+            return;
+
+        BuildCompact(Atlas);
     }
 
     internal static void Dispose()
     {
-        foreach (var handle in TextHandles.Values)
-            handle.Dispose();
-
-        foreach (var handle in IconHandles.Values)
-            handle.Dispose();
+        DisposeAll(TextHandles.Values);
+        DisposeAll(IconHandles.Values);
+        DisposeAll(CompactTextHandles.Values);
+        DisposeAll(CompactIconHandles.Values);
 
         TextHandles.Clear();
         IconHandles.Clear();
+        CompactTextHandles.Clear();
+        CompactIconHandles.Clear();
+        Atlas = null;
     }
 
-    private static void AddText(IFontAtlas atlas, TextSize size, float ratio)
+    private static void BuildCompact(IFontAtlas atlas)
     {
-        TextHandles[size] = atlas.NewDelegateFontHandle(step =>
+        AddText(atlas, CompactTextHandles, TextSize.Body, Tokens.CompactScale);
+        AddTextSizes(atlas, CompactTextHandles, Tokens.CompactScale);
+        AddIconSizes(atlas, CompactIconHandles, Tokens.CompactScale);
+    }
+
+    private static void AddTextSizes(IFontAtlas atlas, Dictionary<TextSize, IFontHandle> handles, float scale)
+    {
+        AddText(atlas, handles, TextSize.Display, Tokens.DisplayRatio * scale);
+        AddText(atlas, handles, TextSize.Large, Tokens.LargeRatio * scale);
+        AddText(atlas, handles, TextSize.Heading, Tokens.HeadingRatio * scale);
+        AddText(atlas, handles, TextSize.Small, Tokens.SmallRatio * scale);
+        AddText(atlas, handles, TextSize.Micro, Tokens.MicroRatio * scale);
+    }
+
+    private static void AddIconSizes(IFontAtlas atlas, Dictionary<IconSize, IFontHandle> handles, float scale)
+    {
+        AddIcons(atlas, handles, IconSize.Small, Tokens.SmallIcon * scale);
+        AddIcons(atlas, handles, IconSize.Medium, Tokens.MediumIcon * scale);
+        AddIcons(atlas, handles, IconSize.Large, Tokens.LargeIcon * scale);
+        AddIcons(atlas, handles, IconSize.Hero, Tokens.HeroIcon * scale);
+    }
+
+    private static void AddText(IFontAtlas atlas, Dictionary<TextSize, IFontHandle> handles, TextSize size, float ratio)
+    {
+        handles[size] = atlas.NewDelegateFontHandle(step =>
             step.OnPreBuild(toolkit => toolkit.AddDalamudDefaultFont(-ratio)));
     }
 
-    private static void AddIcons(IFontAtlas atlas, IconSize size, float pixels)
+    private static void AddIcons(IFontAtlas atlas, Dictionary<IconSize, IFontHandle> handles, IconSize size, float pixels)
     {
         var config = new SafeFontConfig { SizePx = pixels };
-        IconHandles[size] = atlas.NewDelegateFontHandle(step =>
+        handles[size] = atlas.NewDelegateFontHandle(step =>
             step.OnPreBuild(toolkit => toolkit.AddFontAwesomeIconFont(config)));
+    }
+
+    private static void DisposeAll(IEnumerable<IFontHandle> handles)
+    {
+        foreach (var handle in handles)
+            handle.Dispose();
     }
 }
