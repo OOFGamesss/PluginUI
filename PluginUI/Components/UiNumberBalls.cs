@@ -12,36 +12,56 @@ public static class UiNumberBalls
 {
     private const float NormalDiameter = 34f;
     private const float SmallDiameter = 26f;
-    private const float BallGap = 6f;
+    private const float NormalGap = 6f;
+    private const float SmallGap = 5f;
     private const float DiscShare = 0.66f;
     private const float LargestTextShare = 0.62f;
     private const float RingThickness = 2f;
     private const string WidestNumber = "00";
 
-    public static Scope Begin(string id, string label = "", BallSize size = BallSize.Normal) => new(id, label, size);
+    public static Scope Begin(string id, string label = "", BallSize size = BallSize.Normal, bool centred = false) =>
+        new(id, label, size, centred);
 
     public readonly ref struct Scope : IDisposable
     {
         private readonly ImRaii.IdDisposable idScope;
+        private readonly ImRaii.GroupDisposable group;
+        private readonly bool isCentred;
+        private readonly ImGuiStoragePtr storage;
+        private readonly uint widthKey;
         private readonly TextSize textSize;
         private readonly float diameter;
+        private readonly float gap;
         private readonly float right;
         private readonly Vector2 start;
 
-        internal Scope(string id, string label, BallSize size)
+        internal Scope(string id, string label, BallSize size, bool centred)
         {
+            var isSmall = size == BallSize.Small;
+            isCentred = centred;
             idScope = ImRaii.PushId(id);
             FieldStyle.DrawLabel(label);
-            textSize = size == BallSize.Small ? TextSize.Micro : TextSize.Body;
+            textSize = isSmall ? TextSize.Micro : TextSize.Body;
             diameter = MeasureDiameter(size, textSize);
+            gap = MathF.Round(Scaled.Px(isSmall ? SmallGap : NormalGap));
+            right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+
+            storage = ImGui.GetStateStorage();
+            widthKey = ImGui.GetID("##width");
+            if (isCentred)
+            {
+                MoveToCentre(storage.GetFloat(widthKey, 0f));
+                group = ImRaii.Group();
+            }
+
             start = ImGui.GetCursorScreenPos();
-            right = start.X + ImGui.GetContentRegionAvail().X;
         }
 
         public void Ball(int number, Tone tone = Tone.Strong, bool isMatched = false, string tooltip = "")
         {
             PlaceNext(diameter);
-            var centre = Reserve(diameter);
+            ImGui.Dummy(new Vector2(diameter));
+            var centre = LastBallCentre();
             PaintBall(centre, number, tone);
             if (isMatched)
                 PaintRing(centre, diameter);
@@ -52,7 +72,8 @@ public static class UiNumberBalls
         public void Empty(string tooltip = "")
         {
             PlaceNext(diameter);
-            var centre = Reserve(diameter);
+            ImGui.Dummy(new Vector2(diameter));
+            var centre = LastBallCentre();
             PaintCircle(centre, FieldStyle.Fill(), Palette.Get(PaletteColour.BorderDefault));
             UiTooltip.ForLastItem(tooltip);
         }
@@ -72,7 +93,7 @@ public static class UiNumberBalls
             PlaceNext(diameter);
             using var numberScope = ImRaii.PushId(number);
             var clicked = ImGui.InvisibleButton("##ball", new Vector2(diameter));
-            var centre = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) * 0.5f;
+            var centre = LastBallCentre();
 
             if (isPicked)
                 PaintBall(centre, number, tone);
@@ -83,7 +104,23 @@ public static class UiNumberBalls
             return clicked;
         }
 
-        public void Dispose() => idScope.Dispose();
+        public void Dispose()
+        {
+            if (isCentred)
+            {
+                group.Dispose();
+                storage.SetFloat(widthKey, ImGui.GetItemRectSize().X);
+            }
+
+            idScope.Dispose();
+        }
+
+        private Vector2 LastBallCentre()
+        {
+            var min = ImGui.GetItemRectMin();
+            var wholeMin = new Vector2(MathF.Round(min.X), MathF.Round(min.Y));
+            return wholeMin + new Vector2(diameter * 0.5f);
+        }
 
         private void PlaceNext(float width)
         {
@@ -91,7 +128,6 @@ public static class UiNumberBalls
             if (isFirst)
                 return;
 
-            var gap = Scaled.Px(BallGap);
             var nextRight = ImGui.GetItemRectMax().X + gap + width;
             if (nextRight <= right)
             {
@@ -137,7 +173,7 @@ public static class UiNumberBalls
         private void PaintNumber(Vector2 centre, int number, Vector4 colour)
         {
             using var font = UiFonts.Push(textSize);
-            Paint.CentredText(centre, colour, number.ToString());
+            Paint.CentredNumber(centre, colour, number);
         }
     }
 
@@ -149,10 +185,13 @@ public static class UiNumberBalls
         return MathF.Round(MathF.Max(Scaled.Px(designDiameter), textDiameter));
     }
 
-    private static Vector2 Reserve(float diameter)
+    private static void MoveToCentre(float width)
     {
-        ImGui.Dummy(new Vector2(diameter));
-        return (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) * 0.5f;
+        var spareWidth = ImGui.GetContentRegionAvail().X - width;
+        if (width <= 0f || spareWidth <= 0f)
+            return;
+
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Round(spareWidth * 0.5f));
     }
 
     private static void PaintRing(Vector2 centre, float diameter)

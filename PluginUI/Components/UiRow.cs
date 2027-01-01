@@ -17,7 +17,6 @@ public static class UiRow
     private const float ItemGap = 8f;
     private const float DotSize = 9f;
     private const float IconBox = 16f;
-    private const float ActionBox = 21f;
 
     public static Scope Begin(string id) => new(id, false, false);
 
@@ -135,12 +134,12 @@ public static class UiRow
 
         public readonly bool Action(string id, FontAwesomeIcon icon, string tooltip)
         {
-            var size = Scaled.Px(ActionBox);
+            var size = PlainIconButton.ScaledSize;
             var position = new Vector2(TakeRight(size), CentreY - (size * 0.5f));
             if (icon == FontAwesomeIcon.None)
                 return false;
 
-            return DrawAction(id, position, icon, tooltip);
+            return PlainIconButton.Draw(id, position, icon, tooltip);
         }
 
         public readonly RowAction StackedActions(
@@ -152,12 +151,12 @@ public static class UiRow
         {
             using var stackId = ImRaii.PushId(id);
 
-            var size = Scaled.Px(ActionBox);
+            var size = PlainIconButton.ScaledSize;
             var left = TakeRight(size);
             ReserveHeight(size * 2f);
 
-            var topClicked = DrawAction("##top", new Vector2(left, CentreY - size), topIcon, topTooltip);
-            var bottomClicked = DrawAction("##bottom", new Vector2(left, CentreY), bottomIcon, bottomTooltip);
+            var topClicked = PlainIconButton.Draw("##top", new Vector2(left, CentreY - size), topIcon, topTooltip);
+            var bottomClicked = PlainIconButton.Draw("##bottom", new Vector2(left, CentreY), bottomIcon, bottomTooltip);
             if (topClicked)
                 return RowAction.Top;
 
@@ -231,25 +230,6 @@ public static class UiRow
             var state = RowState.Current;
             var needed = contentHeight + Scaled.Px(VerticalPadding * 2f);
             RowState.Current = state with { ContentHeight = MathF.Max(state.ContentHeight, needed) };
-        }
-
-        private static bool DrawAction(string id, Vector2 position, FontAwesomeIcon icon, string tooltip)
-        {
-            using var actionId = ImRaii.PushId(id);
-
-            var size = new Vector2(Scaled.Px(ActionBox));
-            ImGui.SetCursorScreenPos(position);
-            var clicked = ImGui.InvisibleButton("##action", size);
-            var colour = Interaction.IsDisabled
-                ? Palette.Get(PaletteColour.TextDisabled)
-                : Interaction.Shade(Palette.Get(PaletteColour.AccentLavender));
-
-            if (ImGui.IsItemHovered())
-                Paint.Fill(position, position + size, Interaction.Hovered(Palette.Get(PaletteColour.SurfaceRaised)), Tokens.RowRounding);
-
-            Paint.Icon(position + (size * 0.5f), IconSize.Small, icon, colour);
-            UiTooltip.ForLastItem(tooltip);
-            return clicked;
         }
 
         private static Vector4 ColourFor(Tone tone) =>

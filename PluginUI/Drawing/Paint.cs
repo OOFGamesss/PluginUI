@@ -13,6 +13,7 @@ internal static class Paint
 {
     private const string Ellipsis = "...";
     private const float RoundingAllowance = 1f;
+    private const char TallestDigit = '0';
 
     internal static void Fill(Vector2 min, Vector2 max, Vector4 colour, float rounding)
     {
@@ -43,6 +44,19 @@ internal static class Paint
     internal static void CentredText(Vector2 centre, Vector4 colour, string text)
     {
         var position = centre - (ImGui.CalcTextSize(text) * 0.5f);
+        Text(position, colour, text);
+    }
+
+    internal static void CentredNumber(Vector2 centre, Vector4 colour, int number)
+    {
+        var text = number.ToString();
+        var digit = FindGlyph(TallestDigit);
+        var scale = ImGui.GetFontSize() / ImGui.GetFont().FontSize;
+        var digitMiddle = (digit.Y0 + digit.Y1) * 0.5f * scale;
+
+        var left = centre.X - (ImGui.CalcTextSize(text).X * 0.5f);
+        var top = centre.Y - digitMiddle;
+        var position = new Vector2(NearestPixel(left), NearestPixel(top));
         Text(position, colour, text);
     }
 
@@ -117,6 +131,14 @@ internal static class Paint
             var position = centre - (ImGui.CalcTextSize(glyph) * 0.5f);
             drawList.AddText(position, ImGui.GetColorU32(colour), glyph);
         }
+    }
+
+    private static float NearestPixel(float value) => MathF.Floor(value + 0.5f);
+
+    private static unsafe ImFontGlyph FindGlyph(char character)
+    {
+        ImFontGlyph* glyph = ImGui.GetFont().FindGlyph(character);
+        return glyph == null ? default : *glyph;
     }
 
     private static Vector2 SquareInset(Vector2 imageSize)

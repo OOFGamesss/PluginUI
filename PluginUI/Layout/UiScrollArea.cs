@@ -9,7 +9,9 @@ namespace PluginUI.Layout;
 
 public static class UiScrollArea
 {
-    public static Scope Begin(string id, float height) => new(id, height);
+    public static Scope Begin(string id, float height) => new(id, height, false);
+
+    internal static Scope BeginFullWidth(string id, float height) => new(id, height, true);
 
     public ref struct Scope : IDisposable
     {
@@ -18,7 +20,7 @@ public static class UiScrollArea
         private readonly ImRaii.StyleDisposable? spacing;
         private ImRaii.ChildDisposable child;
 
-        internal Scope(string id, float height)
+        internal Scope(string id, float height, bool keepsFullWidth)
         {
             storage = ImGui.GetStateStorage();
             using (ImRaii.PushId(id))
@@ -29,6 +31,8 @@ public static class UiScrollArea
             var width = ImGui.GetContentRegionAvail().X + gutter;
             if (!scrolls)
                 width += gutter;
+            else if (keepsFullWidth)
+                width += gutter * 2f;
 
             var cursor = ImGui.GetCursorScreenPos();
             ImGui.SetCursorScreenPos(new Vector2(cursor.X - gutter, cursor.Y));
